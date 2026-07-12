@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tıkla Oyna - Ücretsiz Oyunlar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #0f111a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Üst Bar / Logo */
+        header { background: #161925; padding: 15px 20px; text-align: center; border-bottom: 3px solid #ff5722; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+        header h1 { color: #ff5722; font-size: 1.8rem; text-transform: uppercase; letter-spacing: 2px; cursor: pointer; display: inline-block; }
+        header span { color: #fff; }
+
+        /* Ana Konteyner */
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; flex: 1; width: 100%; }
+
+        /* Oyun Oynama Paneli (Iframe) */
+        #play-panel { display: none; background: #161925; padding: 20px; border-radius: 12px; border: 2px solid #ff5722; margin-bottom: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .panel-title { font-size: 1.4rem; color: #fff; font-weight: bold; }
+        .close-btn { background: #ff5722; border: none; color: white; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .close-btn:hover { background: #ff7043; }
+        
+        /* Iframe Alanı */
+        .iframe-wrapper { position: relative; width: 100%; max-width: 960px; margin: 0 auto; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+        .iframe-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+
+        /* Oyun Grid Yapısı */
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+        
+        /* Oyun Kartı */
+        .game-card { background: #161925; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.2); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: 2px solid transparent; }
+        .game-card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(255, 87, 34, 0.3); border-color: #ff5722; }
+        
+        /* Kart Görseli */
+        .game-thumb { width: 100%; height: 130px; background: #23273a; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .game-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .game-thumb .icon-fallback { font-size: 2.5rem; color: #ff5722; }
+        
+        /* Kart İsmi */
+        .game-title { padding: 10px; font-size: 0.95rem; text-align: center; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #0f111a; }
+    </style>
+</head>
+<body>
+
+    <!-- Logo Bölümü -->
+    <header>
+        <h1 onclick="kapatOyun()">Tıkla<span>Oyna</span></h1>
+    </header>
+
+    <div class="container">
+        
+        <!-- Üstte Açılan Oyun Ekranı -->
+        <div id="play-panel">
+            <div class="panel-header">
+                <div class="panel-title" id="current-title">Oyun Adı</div>
+                <button class="close-btn" onclick="kapatOyun()">✕ Kapat</button>
+            </div>
+            <div class="iframe-wrapper">
+                <iframe id="game-frame" src="" allow="fullscreen; autoplay; gamepad; pointer-lock"></iframe>
+            </div>
+        </div>
+
+        <!-- Oyunların Listelendiği Grid -->
+        <div class="game-grid" id="main-grid"></div>
+        
+    </div>
+
+    <script>
+        // OYUN LİSTESİ - ASLA BLOCKLANMAYAN GÜVENLİ ALTERNATİFLERLE YENİLENDİ
+        const oyunlar = [
+            { 
+                id: 1, 
+                isim: "Paper Minecraft (2D)", 
+                resimUrl: "https://images.unsplash.com/photo-1605899435973-ca2d1a8861cf?w=400", 
+                iframeUrl: "https://scratch.mit.edu/projects/10128407/embed" // Scratch altyapısı asla engellenmez
+            },
+            { 
+                id: 2, 
+                isim: "Slow Roads (Araba Sürme)", 
+                resimUrl: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?w=400", 
+                iframeUrl: "https://slowroads.io/" 
+            },
+            { 
+                id: 3, 
+                isim: "Retro Bowl", 
+                resimUrl: "https://images.unsplash.com/photo-1566577739112-5180d4bf9390?w=400", 
+                iframeUrl: "https://game316009.konggames.com/gamez/0031/6009/live/index.html" 
+            },
+            { 
+                id: 4, 
+                isim: "Hextris (Bulmaca)", 
+                resimUrl: "https://images.unsplash.com/photo-1611195974226-a6a9be9dd763?w=400", 
+                iframeUrl: "https://hextris.io/" 
+            },
+            { 
+                id: 5, 
+                isim: "Flappy Bird", 
+                resimUrl: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=400", 
+                iframeUrl: "https://wayou.github.io/FlappyBird/" // Hafif, hızlı ve serbest link
+            },
+            { 
+                id: 6, 
+                isim: "Little Alchemy 2", 
+                resimUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400", 
+                iframeUrl: "https://littlealchemy2.com/" 
+            }
+        ];
+
+        const grid = document.getElementById('main-grid');
+        const playPanel = document.getElementById('play-panel');
+        const gameFrame = document.getElementById('game-frame');
+        const currentTitle = document.getElementById('current-title');
+
+        // Kartları ekrana bas
+        oyunlar.forEach(oyun => {
+            const card = document.createElement('div');
+            card.className = 'game-card';
+            card.onclick = () => oyunOyna(oyun.isim, oyun.iframeUrl);
+
+            const imgContent = oyun.resimUrl 
+                ? `<img src="${oyun.resimUrl}" alt="${oyun.isim}">` 
+                : `<div class="icon-fallback">🎮</div>`;
+
+            card.innerHTML = `
+                <div class="game-thumb">${imgContent}</div>
+                <div class="game-title">${oyun.isim}</div>
+            `;
+            grid.appendChild(card);
+        });
+
+        function oyunOyna(isim, url) {
+            currentTitle.textContent = isim;
+            gameFrame.src = url;
+            playPanel.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function kapatOyun() {
+            playPanel.style.display = 'none';
+            gameFrame.src = '';
+        }
+    </script>
+</body>
+</html>
